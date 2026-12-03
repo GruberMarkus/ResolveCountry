@@ -12,3 +12,4 @@ fi
 
 pwsh -NoProfile -File "./tools/UpdateModuleVersionAtCommit.ps1"
 git add -- ResolveCountry.psd1
+
