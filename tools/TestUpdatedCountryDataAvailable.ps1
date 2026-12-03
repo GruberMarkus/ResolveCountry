@@ -44,9 +44,7 @@ if ($updatesFound) {
         git -C $repositoryPath add -- $countryDataPath
     } else {
         git -C $repositoryPath reset HEAD -- $countryDataPath
-        if (-not $NoTerminal) {
-            git -C $repositoryPath restore --source=HEAD --worktree -- $countryDataPath
-        }
+        git -C $repositoryPath restore --source=HEAD --worktree -- $countryDataPath
     }
 } else {
     Write-Host 'Country data is up to date; no prompt is needed.'
