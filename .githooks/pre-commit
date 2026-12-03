@@ -1,6 +1,14 @@
 #!/bin/sh
 set -e
 
-pwsh -NoProfile -File "./tools/TestUpdatedCountryDataAvailable.ps1"
+if [ "${OS:-}" = "Windows_NT" ]; then
+    pwsh -NoProfile -File "./tools/TestUpdatedCountryDataAvailable.ps1" -NoTerminal
+elif { exec 3</dev/tty; } 2>/dev/null; then
+    pwsh -NoProfile -File "./tools/TestUpdatedCountryDataAvailable.ps1" <&3
+    exec 3<&-
+else
+    pwsh -NoProfile -File "./tools/TestUpdatedCountryDataAvailable.ps1" -NoTerminal
+fi
+
 pwsh -NoProfile -File "./tools/UpdateModuleVersionAtCommit.ps1"
 git add -- ResolveCountry.psd1
