@@ -13,15 +13,12 @@ $gitStatus = git -C $repositoryPath status --porcelain -- $countryDataPath
 $updatesFound = [bool]$gitStatus
 
 if ($updatesFound) {
-    $continue = Read-Host 'Continue committing without updating country data? [y/N]'
+    $continue = Read-Host 'Add updated country data to commit? [y/N]'
 
-    if ($continue -notmatch '^(?i:y(?:es)?)$') {
-        Write-Host 'Commit cancelled. Update countrydata, and commit again.'
-
-        git -C $repositoryPath restore --worktree -- $countryDataPath
-
-        exit 1
+    if ($continue -match '^(?i:y(?:es)?)$') {
+        git add -- $countryDataPath
+    } else {
+        git -C $repositoryPath reset HEAD -- $countryDataPath
+        git -C $repositoryPath restore --source=HEAD --worktree -- $countryDataPath
     }
-
-    git -C $repositoryPath add -- $countryDataPath
 }
