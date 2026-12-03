@@ -12,7 +12,7 @@ $countryDataPath = 'ResolveCountry.Data.json.gz'
 $gitStatus = git -C $repositoryPath status --porcelain -- $countryDataPath
 $updatesFound = [bool]$gitStatus
 
-if (-not $updatesFound) {
+if ($updatesFound) {
     $continue = Read-Host 'Add updated country data to commit? [y/N]'
 
     if ($continue -match '^(?i:y(?:es)?)$') {
