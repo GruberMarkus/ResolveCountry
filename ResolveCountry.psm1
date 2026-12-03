@@ -132,20 +132,49 @@ function Update-ResolveCountryData {
             }
         }
 
-        # Save minified, Gzip-compressed JSON
-        $json = $Result | ConvertTo-Json -Depth 100 -Compress
-        $bytes = [System.Text.Encoding]::UTF8.GetBytes($json)
-
-        $fileStream = [System.IO.File]::Create($CacheFilePath)
-        $gzipStream = [System.IO.Compression.GZipStream]::new($fileStream, [System.IO.Compression.CompressionLevel]::Optimal)
-        try {
-            $gzipStream.Write($bytes, 0, $bytes.Length)
-        } finally {
-            $gzipStream.Dispose()
-            $fileStream.Dispose()
+        # Serialize countries in a stable order so equivalent data produces identical JSON.
+        $orderedResult = [ordered]@{}
+        foreach ($key in ($Result.Keys | Sort-Object -CaseSensitive -Culture 127)) {
+            $orderedResult[$key] = $Result[$key]
         }
 
-        Write-Verbose "Cache saved to compressed JSON: $CacheFilePath"
+        $json = $orderedResult | ConvertTo-Json -Depth 100 -Compress
+        $bytes = [System.Text.Encoding]::UTF8.GetBytes($json)
+
+        $cacheIsUnchanged = $false
+        if ([System.IO.File]::Exists($CacheFilePath)) {
+            $existingFileStream = [System.IO.File]::OpenRead($CacheFilePath)
+            $existingGzipStream = [System.IO.Compression.GZipStream]::new(
+                $existingFileStream,
+                [System.IO.Compression.CompressionMode]::Decompress
+            )
+            $existingReader = [System.IO.StreamReader]::new($existingGzipStream, [System.Text.Encoding]::UTF8)
+            try {
+                $cacheIsUnchanged = [string]::Equals(
+                    $existingReader.ReadToEnd(),
+                    $json,
+                    [System.StringComparison]::Ordinal
+                )
+            } finally {
+                $existingReader.Dispose()
+                $existingGzipStream.Dispose()
+                $existingFileStream.Dispose()
+            }
+        }
+
+        if (-not $cacheIsUnchanged) {
+            $fileStream = [System.IO.File]::Create($CacheFilePath)
+            $gzipStream = [System.IO.Compression.GZipStream]::new($fileStream, [System.IO.Compression.CompressionLevel]::Optimal)
+            try {
+                $gzipStream.Write($bytes, 0, $bytes.Length)
+            } finally {
+                $gzipStream.Dispose()
+                $fileStream.Dispose()
+            }
+            Write-Verbose "Cache saved to compressed JSON: $CacheFilePath"
+        } else {
+            Write-Verbose "Cache is unchanged: $CacheFilePath"
+        }
 
         return $Result
     } finally {
@@ -331,7 +360,7 @@ function Resolve-Country {
                         }
                     }
 
-                    $BestMatch = $MatchResults | Sort-Object Distance | Select-Object -First 1
+                    $BestMatch = $MatchResults | Sort-Object Distance -Culture 127 | Select-Object -First 1
                     if ($BestMatch) {
                         $MatchedKey = $BestMatch.Key
                     }
